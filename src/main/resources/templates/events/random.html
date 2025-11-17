@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>오늘의 카드 🎲</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            margin: 0;
+            padding: 50px 20px;
+            color: white;
+            text-align: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1 { font-size: 2.2em; margin-bottom: 30px; }
+
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 40px;
+        }
+
+        .flip-card {
+            width: 280px;
+            height: 420px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .flip-card-inner {
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s;
+            transform-style: preserve-3d;
+        }
+
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .flip-card-front,
+        .flip-card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .flip-card-front {
+            background: linear-gradient(135deg, #2b5876, #4e4376);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .flip-card-back {
+            background: #fff;
+            color: #333;
+            transform: rotateY(180deg);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .flip-card-back img {
+            width: 100%;
+            height: 160px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            background: #f1f5f9;
+        }
+
+        .benefit {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #555;
+            margin-top: 5px;
+        }
+
+        .btn-area { margin-top: 40px; }
+        .btn-area button {
+            background: linear-gradient(135deg, #ff7f50, #ff416c);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            color: white;
+            font-size: 1em;
+            margin: 0 10px;
+            transition: 0.3s;
+        }
+
+        .btn-area button:hover { transform: translateY(-3px); }
+
+        .date { margin-top: 15px; color: #eee; }
+
+        /* 모달 */
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+        .modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            width: 90%;
+            max-width: 600px;
+            color: #222;
+            animation: popin 0.4s;
+            position: relative;
+        }
+
+        @keyframes popin {
+            0% { opacity: 0; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-content img {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            background: #f1f5f9;
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px; right: 18px;
+            cursor: pointer;
+            font-size: 26px;
+            color: #666;
+        }
+        .close-btn:hover { color: #ff416c; }
+
+    </style>
+</head>
+
+<body>
+
+<h1>🎴 오늘의 카드 3장을 뒤집어보세요!</h1>
+
+<!-- 모달 -->
+<div id="cardModal" class="modal">
+    <div id="modalContent" class="modal-content">
+        <span class="close-btn" onclick="closeModal()">×</span>
+    </div>
+</div>
+
+<div class="cards-container">
+    <div class="flip-card"
+         th:each="ev : ${randoms}"
+         th:data-benefits-json="${ev.jsonBenefits}"
+         onclick="flipCard(this)">
+
+        <div class="flip-card-inner">
+
+            <!-- 앞면 -->
+            <div class="flip-card-front">🎲 카드 뒤집기</div>
+
+            <!-- 뒷면 -->
+            <div class="flip-card-back" onclick="event.stopPropagation(); showModal(this)">
+                <img th:src="${ev.card.cardImg != '' ? ev.card.cardImg : '/images/bono.png'}"
+                     onerror="this.src='/images/bono.png'">
+
+                <h2 th:text="${ev.card.cardName}"></h2>
+                <p><strong>브랜드:</strong> <span th:text="${ev.card.cardBrand}"></span></p>
+
+                <!-- 첫 혜택 (안전 처리) -->
+                <p class="benefit"
+                   th:text="${#lists.isEmpty(ev.benefits) ? '혜택 정보 없음' :
+                            (ev.benefits.get(0).bnfContent != '' ? ev.benefits.get(0).bnfContent : '혜택 내용 없음')}">
+                </p>
+
+                <span class="toggle-btn">👆 자세히 보기</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="btn-area">
+    <button onclick="location.href='/events/random'">🔁 다시 뽑기</button>
+    <button onclick="location.href='/events/benefits'">➡ 혜택별 보기</button>
+</div>
+
+<div class="date" th:text="'추천 날짜: ' + ${date}"></div>
+
+
+<script>
+    function flipCard(card) {
+        card.classList.add("flipped");
+    }
+
+    /* 모달 열기 */
+    function showModal(el) {
+        const modal = document.getElementById("cardModal");
+        const content = document.getElementById("modalContent");
+
+        const img = el.querySelector("img").src;
+        const name = el.querySelector("h2").innerText;
+        const brand = el.querySelector("span").innerText;
+
+        const benefitsJson = el.closest(".flip-card").dataset.benefitsJson;
+        const benefits = JSON.parse(benefitsJson);
+
+        let listHtml = "";
+        benefits.forEach(b => {
+            listHtml += `<li style="margin-bottom:6px;">
+                            <strong>${b.name}</strong> - ${b.content}
+                         </li>`;
+        });
+
+        content.innerHTML = `
+            <span class="close-btn" onclick="closeModal()">×</span>
+            <img src="${img}">
+            <h2>${name}</h2>
+            <p><strong>브랜드:</strong> ${brand}</p>
+
+            <h3>혜택 목록</h3>
+            <ul style="padding-left: 20px; line-height: 1.5;">
+                ${listHtml}
+            </ul>
+        `;
+
+        modal.classList.add("show");
+    }
+
+    function closeModal() {
+        document.getElementById("cardModal").classList.remove("show");
+    }
+
+    window.addEventListener("keydown", e => {
+        if (e.key === "Escape") closeModal();
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>카드 추천 서비스</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;  /* 모바일 대응 */
+            flex-direction: column;
+            color: white;
+            text-align: center;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            font-weight: 700;
+        }
+
+        .btns {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            max-width: 900px;
+        }
+
+        a {
+            background: white;
+            color: #333;
+            text-decoration: none;
+            padding: 15px 35px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 1.15em;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.25);
+            transition: all 0.25s ease;
+        }
+
+        a:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 22px rgba(0,0,0,0.35);
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>💳 카드 추천 서비스</h1>
+
+<div class="btns">
+    <a th:href="@{/events}">브랜드별 카드 추천</a>
+    <a th:href="@{/events/top}">인기 카드 TOP10</a>
+    <a th:href="@{/events/benefits}">혜택별 카드 추천</a>
+    <a th:href="@{/events/random}">🎲 오늘의 행운 카드</a>
+    <a th:href="@{/events/mbti}">🧠 카드 MBTI 테스트</a>
+</div>
+
+</body>
+</html>

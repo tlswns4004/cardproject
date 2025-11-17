@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>카드 브랜드 선택</title>
+
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 30px;
+            background-color: #f4f6f8;
+            opacity: 0;
+            transition: opacity 0.6s ease-in-out;
+        }
+        body.loaded { opacity: 1; }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        .brand-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .brand-buttons a {
+            flex: 0 0 calc(20% - 20px);
+            background: white;
+            border-radius: 12px;
+            padding: 20px 10px;
+            text-decoration: none;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: all 0.3s ease;
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        .brand-buttons a.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .brand-buttons a:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 14px rgba(0,0,0,0.25);
+        }
+
+        .brand-buttons img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            transition: transform 0.25s ease;
+        }
+
+        .brand-buttons img:hover {
+            transform: scale(1.12);
+        }
+
+        .brand-buttons span {
+            font-weight: bold;
+            color: #333;
+            font-size: 17px;
+            text-align: center;
+        }
+
+        .load-more {
+            display: none;
+            margin: 30px auto;
+            padding: 10px 25px;
+            background-color: #444;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: 0.3s;
+        }
+
+        .load-more:hover {
+            background-color: #222;
+        }
+
+        @media (max-width: 1024px) {
+            .brand-buttons a { flex: 0 0 calc(25% - 15px); }
+        }
+        @media (max-width: 768px) {
+            .brand-buttons a { flex: 0 0 calc(33.33% - 15px); }
+        }
+        @media (max-width: 480px) {
+            .brand-buttons a { flex: 0 0 calc(50% - 15px); }
+        }
+    </style>
+</head>
+
+<body>
+<h1>카드 브랜드 선택</h1>
+
+<div class="brand-buttons" id="brandList">
+    <a th:each="brand : ${brands}"
+       th:data-brand="${brand}"
+       class="brand-item"
+       th:href="@{/events/brand(brand=${brand})}">
+        <img src="" alt="brand logo">
+        <span th:text="${brand}"></span>
+    </a>
+</div>
+
+<button id="loadMoreBtn" class="load-more">더보기</button>
+
+<script>
+    window.addEventListener('load', () => {
+        document.body.classList.add('loaded');
+    });
+
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const proxy = "https://images.weserv.nl/?url=";
+
+        // 🔥 브랜드명 별 로고 매핑 (한글 + 영문)
+        const logoMap = {
+            'KB': 'https://upload.wikimedia.org/wikipedia/commons/2/22/Kookmin_Bank_logo.svg',
+            '국민': 'https://upload.wikimedia.org/wikipedia/commons/2/22/Kookmin_Bank_logo.svg',
+
+            '신한': 'https://upload.wikimedia.org/wikipedia/commons/1/1d/Shinhan_Bank_logo.svg',
+            '신한카드': 'https://upload.wikimedia.org/wikipedia/commons/1/1d/Shinhan_Bank_logo.svg',
+
+            '하나': 'https://upload.wikimedia.org/wikipedia/commons/7/70/Hana_Bank_logo.svg',
+
+            '우리': 'https://upload.wikimedia.org/wikipedia/commons/f/f7/Woori_Bank_logo.svg',
+
+            '농협': 'https://upload.wikimedia.org/wikipedia/commons/f/f4/Nonghyup_Bank_logo.svg',
+            'NH': 'https://upload.wikimedia.org/wikipedia/commons/f/f4/Nonghyup_Bank_logo.svg',
+
+            'BC': 'https://upload.wikimedia.org/wikipedia/commons/0/04/BC_Card_logo.svg',
+            '비씨': 'https://upload.wikimedia.org/wikipedia/commons/0/04/BC_Card_logo.svg',
+
+            '삼성': 'https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg',
+
+            '현대': 'https://upload.wikimedia.org/wikipedia/commons/8/8c/Hyundai_Motor_Company_logo.svg',
+
+            '롯데': 'https://upload.wikimedia.org/wikipedia/commons/4/47/Lotte_logo.svg',
+
+            '카카오': 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Kakao_logo.svg',
+
+            '토스': 'https://upload.wikimedia.org/wikipedia/commons/d/df/Toss_Logo_2022.svg',
+
+            'IBK': 'https://upload.wikimedia.org/wikipedia/commons/d/da/IBK_Bank_logo.svg',
+            '기업은행': 'https://upload.wikimedia.org/wikipedia/commons/d/da/IBK_Bank_logo.svg',
+
+            'BNK': 'https://upload.wikimedia.org/wikipedia/commons/f/f3/BNK_Financial_Group_logo.svg',
+            'DGB': 'https://upload.wikimedia.org/wikipedia/commons/0/0f/DGB_Financial_Group_logo.svg',
+            'KDB': 'https://upload.wikimedia.org/wikipedia/commons/b/b1/KDB_Industrial_Bank_logo.svg'
+        };
+
+        const items = document.querySelectorAll(".brand-item");
+        const loadMoreBtn = document.getElementById("loadMoreBtn");
+
+        // 🔥 이미지 넣기
+        items.forEach(a => {
+            const brand = a.dataset.brand;
+            const img = a.querySelector("img");
+
+            let logoUrl = null;
+
+            for (const key in logoMap) {
+                if (brand.includes(key)) {
+                    logoUrl = proxy + encodeURIComponent(logoMap[key]);
+                    break;
+                }
+            }
+
+            img.src = logoUrl ||
+                "https://upload.wikimedia.org/wikipedia/commons/3/3f/Placeholder_view_vector.svg";
+        });
+
+        // 🔥 초기 16개만 표시 + 애니메이션 적용
+        const initialCount = 16;
+
+        items.forEach((a, i) => {
+            if (i < initialCount) {
+                setTimeout(() => a.classList.add("show"), i * 30);
+            } else {
+                a.style.display = "none";
+            }
+        });
+
+        if (items.length > initialCount) loadMoreBtn.style.display = "block";
+
+        // 🔥 더보기 버튼 클릭 → 전체 표시 + fade-in
+        loadMoreBtn.addEventListener("click", () => {
+            items.forEach((a, i) => {
+                a.style.display = "flex";
+                setTimeout(() => a.classList.add("show"), i * 20);
+            });
+            loadMoreBtn.style.display = "none";
+        });
+    });
+</script>
+
+</body>
+</html>
